@@ -1,0 +1,3 @@
+[workspace]
+members = ["juli", "juli_orm", "juli_orm_core"]
+resolver = "3"

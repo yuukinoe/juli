@@ -1,0 +1,19 @@
+[package]
+name = "juli"
+version = "0.1.0"
+edition = "2024"
+resolver = "3"
+
+
+[dependencies]
+rocket = { version = "0.5.1", features = ["json"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.141"
+surrealdb = "2.3.7"          # klient SurrealDB v2.3+
+tokio = { version = "1.0", features = ["macros", "rt-multi-thread"] }
+thiserror = "1.0"         # dla konwersji błędów
+juli_orm = { path = "../juli_orm" }
+juli_orm_core = { path = "../juli_orm_core" }
+regex = "1.11.1"
+reqwest = { version = "0.11", features = ["json"] }
+chrono = { version = "0.4.38", features = ["serde"] }
