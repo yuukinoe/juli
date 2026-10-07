@@ -6,7 +6,6 @@ use syn::{
     AttributeArgs, Data, DeriveInput, Fields, Ident, Lit, Meta, NestedMeta, Type, parse_macro_input,
 };
 
-
 #[proc_macro_attribute]
 pub fn juli_register_fields(_args: TokenStream, input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
@@ -35,7 +34,6 @@ pub fn juli_register_fields(_args: TokenStream, input: TokenStream) -> TokenStre
         #input
     })
 }
-
 
 fn extract_type_string(ty: &Type) -> String {
     match ty {
@@ -89,11 +87,10 @@ fn extract_foreign_key_target_type(field_type: &str) -> String {
 
     let re = Regex::new(r"ForeignKey<([^<>]+)>").unwrap();
 
-
     if let Some(captures) = re.captures(field_type) {
         if let Some(target_match) = captures.get(1) {
             let result = target_match.as_str().trim().to_string();
-            
+
             return result;
         }
     }
@@ -114,8 +111,6 @@ fn collect_fetch_paths(type_name: &str, prefix: Option<String>) -> Vec<String> {
     let mut fetch_paths = Vec::new();
     let fields = get_struct_fields_from_name(type_name);
 
-
-e later
     if fields.is_empty() {
         return fetch_paths;
     }
@@ -154,8 +149,6 @@ e later
     }
     fetch_paths
 }
-
-
 
 #[proc_macro_attribute]
 pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
@@ -233,7 +226,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             let gt_method_name = format_ident!("where_{}_{}_gt", fk_field, field_name);
             let lt_method_name = format_ident!("where_{}_{}_lt", fk_field, field_name);
             let ty: syn::Type = syn::parse_str(&field_type_str.clone()).unwrap();
-            
+
             match field_type_str.as_str() {
                 "String" => {
                     foreign_key_where_methods.push(quote! {
@@ -273,7 +266,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                             self
                         }
                     });
-                    
+
                     foreign_key_where_methods.push(quote! {
                         #[allow(dead_code)]
                         pub fn #contains_method_name(mut self, val: String) -> Self {
@@ -339,7 +332,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                         }
                     });
 
-                    
                     foreign_key_where_methods.push(quote! {
                         #[allow(dead_code)]
                         pub fn #contains_method_name(mut self, val: String) -> Self {
@@ -448,7 +440,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                     });
                 }
                 _ => {
-                    
                     foreign_key_where_methods.push(quote! {
                         #[allow(dead_code)]
                         pub fn #method_name(mut self, val: String) -> Self {
@@ -473,7 +464,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
         let gt_method_name = format_ident!("where_{}_gt", field_ident);
         let lt_method_name = format_ident!("where_{}_lt", field_ident);
 
-        
         let (is_option, inner_ty) = match ty {
             Type::Path(p) if p.path.segments.len() == 1 && p.path.segments[0].ident == "Option" => {
                 if let syn::PathArguments::AngleBracketed(args) = &p.path.segments[0].arguments {
@@ -489,7 +479,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             _ => (false, ty),
         };
 
-        
         let (is_vec, vec_inner_ty) = match inner_ty {
             Type::Path(p) if p.path.segments.len() == 1 && p.path.segments[0].ident == "Vec" => {
                 if let syn::PathArguments::AngleBracketed(args) = &p.path.segments[0].arguments {
@@ -505,7 +494,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             _ => (false, inner_ty),
         };
 
-        
         let (is_foreign_key, target_ty_opt) = match vec_inner_ty {
             Type::Path(p) => {
                 if p.path.segments.len() == 1 && p.path.segments[0].ident == "ForeignKey" {
@@ -528,7 +516,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             _ => (false, None),
         };
 
-        
         if field_ident == "id" {
             where_methods.push(quote! {
                 pub fn #method_name(mut self, val: surrealdb::sql::Thing) -> Self {
@@ -540,11 +527,8 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             dummy_field_inits.push(quote! {
                 #field_ident: surrealdb::sql::Thing::from(("example", "123"))
             });
-            
         } else if is_vec && is_foreign_key {
-            
             if let Some(ref _target_ty) = target_ty_opt {
-                
                 let array_contains_method = format_ident!("where_{}_contains_fk", field_ident);
                 where_methods.push(quote! {
                     #[allow(dead_code)]
@@ -555,7 +539,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                     }
                 });
 
-                
                 let array_not_empty_method = format_ident!("where_{}_not_empty", field_ident);
                 where_methods.push(quote! {
                     #[allow(dead_code)]
@@ -566,7 +549,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                     }
                 });
 
-                
                 let array_empty_method = format_ident!("where_{}_empty", field_ident);
                 where_methods.push(quote! {
                     #[allow(dead_code)]
@@ -594,17 +576,13 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                 });
             }
         } else if is_vec {
-            
-            
         } else {
             if is_option {
-                
                 if let Type::Path(tp) = inner_ty {
                     let type_name = tp.path.segments[0].ident.to_string();
                     match type_name.as_str() {
                         "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "u8" | "u16" | "u32"
                         | "u64" | "u128" | "usize" | "f32" | "f64" | "bool" | "Thing" => {
-                            
                             where_methods.push(quote! {
                                 pub fn #method_name(mut self, val: #ty) -> Self {
                                     if let Some(v) = val {
@@ -657,7 +635,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                             });
                         }
                         _ => {
-                            
                             where_methods.push(quote! {
                                 pub fn #method_name(mut self, val: #ty) -> Self {
                                     if let Some(v) = val {
@@ -711,7 +688,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                         }
                     }
                 } else {
-                    
                     where_methods.push(quote! {
                         pub fn #method_name(mut self, val: #ty) -> Self {
                             if let Some(v) = val {
@@ -748,13 +724,11 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                     });
                 }
             } else {
-                
                 if let Type::Path(tp) = inner_ty {
                     let type_name = tp.path.segments[0].ident.to_string();
                     match type_name.as_str() {
                         "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "u8" | "u16" | "u32"
                         | "u64" | "u128" | "usize" | "f32" | "f64" | "bool" | "Thing" => {
-                            
                             where_methods.push(quote! {
                                 pub fn #method_name(mut self, val: #ty) -> Self {
                                     self.filters.push(format!("{} = {}", stringify!(#field_ident), val));
@@ -787,7 +761,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                             });
                         }
                         _ => {
-                            
                             where_methods.push(quote! {
                                 pub fn #method_name(mut self, val: #ty) -> Self {
                                     self.filters.push(format!("{} = '{}'", stringify!(#field_ident), val));
@@ -819,10 +792,8 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                                 }
                             });
                         }
-
                     }
                 } else {
-                    
                     where_methods.push(quote! {
                         pub fn #method_name(mut self, val: #ty) -> Self {
                             self.filters.push(format!("{} = '{}'", stringify!(#field_ident), val));
@@ -853,15 +824,9 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                             self
                         }
                     });
-
-
-
-
-
                 }
             }
 
-            
             if let Type::Path(tp) = inner_ty {
                 let type_name = tp.path.segments[0].ident.to_string();
                 if type_name == "String" {
@@ -884,7 +849,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             }
         }
 
-        
         if field_ident != "id" {
             create_field_defs.push(quote! {
                 pub #field_ident: #ty
@@ -895,19 +859,16 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             });
         }
 
-        
         create_with_id_field_defs.push(quote! {
             pub #field_ident: #ty
         });
 
-        
         if field_ident != "id" {
             create_with_id_field_inits.push(quote! {
                 #field_ident: create_with_id_data.#field_ident
             });
         }
 
-        
         if is_vec && is_foreign_key {
             if is_option {
                 manager_field_defs.push(quote! {
@@ -953,11 +914,9 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             }
         }
 
-        
         let dummy_val = if field_ident == "id" {
             continue;
         } else if is_vec && is_foreign_key {
-            
             let fk_info = foreign_keys
                 .iter()
                 .find(|(field, _)| field == &field_ident.to_string());
@@ -976,7 +935,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                 }
             }
         } else if is_foreign_key {
-            
             let fk_info = foreign_keys
                 .iter()
                 .find(|(field, _)| field == &field_ident.to_string());
@@ -995,7 +953,6 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                 }
             }
         } else if is_vec {
-            
             if is_option {
                 quote! { Some(vec![]) }
             } else {
@@ -1030,35 +987,27 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
 
     let fetch_paths = collect_fetch_paths(&struct_name.to_string(), None);
 
-    
-    
-
-    
     let mut all_fetch_paths = fetch_paths.clone();
 
-    
     if struct_name.to_string() == "Episodes" {
-        
         let user_fk_fields = vec!["translators", "proofreaders", "uploaders", "typesetters"];
         for fk_field in user_fk_fields {
             all_fetch_paths.push(format!("{}.roles", fk_field));
         }
     }
 
-    
-
     let fetch_path_literals: Vec<proc_macro2::TokenStream> =
         all_fetch_paths.iter().map(|p| quote! { #p }).collect();
     let expanded = quote! {
         #input
 
-        
+
         #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
         pub struct #create_name {
             #(#create_field_defs),*
         }
 
-        
+
         #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
         pub struct #create_with_id_name {
             #(#create_with_id_field_defs),*
@@ -1089,7 +1038,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             pub fn order_by(mut self, field: &str, direction: &str) -> Self {
                 let direction = match direction.to_lowercase().as_str() {
                     "desc" | "descending" => "DESC",
-                    _ => "ASC", 
+                    _ => "ASC",
                 };
                 self.order_clauses.push(format!("{} {}", field, direction));
                 self
@@ -1098,24 +1047,52 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             pub async fn fetch(&self) -> Result<Vec<#struct_name>, juli_orm_core::JuliError> {
                 let db = juli_orm_core::get_db().await?;
 
-                
                 let fetch_paths: Vec<&str> = vec![#(#fetch_path_literals),*];
+                let mut query_end = "".to_string();
 
-                let select_clause = format!("SELECT * FROM {}", #table_name);
+                let mut select_clause = if self.select_clauses.is_empty() {
+                    "SELECT *".to_string()
+                } else {
+                    format!("SELECT {}", self.select_clauses.join(", "))
+                };
+
+                let omit_clause = if self.omit_clauses.is_empty() {
+                    format!(" FROM {}", #table_name)
+                } else {
+                    select_clause = "".to_string();
+                    query_end = ")".to_string();
+
+                    format!(
+                        "SELECT * OMIT {} FROM (SELECT * FROM {}",
+                        self.omit_clauses.join(", "),
+                        #table_name
+                    )
+                };
+
                 let fetch_clause = if fetch_paths.is_empty() && self.custom_fetch_paths.is_empty() {
                     "".to_string()
+                } else if self.custom_fetch_paths.is_empty() {
+                    let fetch_clauses: Vec<String> =
+                        fetch_paths.iter().map(|fk| fk.to_string()).collect();
+
+                    format!(" FETCH {}", fetch_clauses.join(", "))
+                } else if fetch_paths.is_empty() {
+                    let custom_fetch_clauses: Vec<String> =
+                        self.custom_fetch_paths.iter().map(|fk| fk.to_string()).collect();
+
+                    format!(" FETCH {}", custom_fetch_clauses.join(", "))
                 } else {
-                    if self.custom_fetch_paths.is_empty() {
-                        let fetch_clauses: Vec<String> = fetch_paths.iter().map(|fk| fk.to_string()).collect();
-                        format!(" FETCH {}", fetch_clauses.join(", "))
-                    } else if fetch_paths.is_empty() {
-                        let fetch_clauses: Vec<String> = self.custom_fetch_paths.iter().map(|fk| fk.to_string()).collect();
-                        format!(" FETCH {}", fetch_clauses.join(", "))
-                    } else {
-                        let fetch_clauses: Vec<String> = fetch_paths.iter().map(|fk| fk.to_string()).collect();
-                        let custom_fetch_clauses: Vec<String> = self.custom_fetch_paths.iter().map(|fk| fk.to_string()).collect();
-                        format!(" FETCH {}, {}", fetch_clauses.join(", "), custom_fetch_clauses.join(", "))
-                    }
+                    let fetch_clauses: Vec<String> =
+                        fetch_paths.iter().map(|fk| fk.to_string()).collect();
+
+                    let custom_fetch_clauses: Vec<String> =
+                        self.custom_fetch_paths.iter().map(|fk| fk.to_string()).collect();
+
+                    format!(
+                        " FETCH {}, {}",
+                        fetch_clauses.join(", "),
+                        custom_fetch_clauses.join(", ")
+                    )
                 };
 
                 let where_clause = if self.filters.is_empty() {
@@ -1130,24 +1107,35 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                     format!(" ORDER BY {}", self.order_clauses.join(", "))
                 };
 
-                let query = format!("{}{}{}{}", select_clause, where_clause, order_clause, fetch_clause);
+                let query = format!(
+                    "{}{}{}{}{}{}",
+                    select_clause,
+                    omit_clause,
+                    where_clause,
+                    order_clause,
+                    fetch_clause,
+                    query_end
+                );
 
                 #[cfg(debug_assertions)]
                 println!("Executing query: {}", query);
-                let mut result = db.query(&query).await?;
 
-                let res: Vec<#struct_name> = juli_orm_core::fix_query_result(result).await?;
+                let result = db.query(&query).await?;
+
+                let res: Vec<#struct_name> =
+                    juli_orm_core::fix_query_result(result).await?;
+
                 Ok(res)
             }
 
             pub fn select(mut self, selected_fields: Vec<&str>) -> Self {
-                
+
                 self.select_clauses.push(selected_fields.join(", "));
                 self
             }
 
             pub fn omit(mut self, omit_fields: Vec<&str>) -> Self {
-                
+
                 self.omit_clauses.push(omit_fields.join(", "));
                 self
             }
@@ -1162,10 +1150,10 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             pub async fn fetch_to_value(&self) -> Result<Vec<serde_json::Value>, juli_orm_core::JuliError> {
                 let db = juli_orm_core::get_db().await?;
 
-                
+
                 let fetch_paths: Vec<&str> = vec![#(#fetch_path_literals),*];
                 let mut query_end = "".to_string();
-                
+
                 let mut select_clause = if self.select_clauses.is_empty() {
                     format!("SELECT *")
                 } else {
@@ -1225,7 +1213,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             {
                 let db = juli_orm_core::get_db().await?;
 
-                
+
                 let fetch_paths: Vec<&str> = vec![#(#fetch_path_literals),*];
 
                 let mut query_end = "".to_string();
@@ -1286,7 +1274,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             }
         }
 
-        
+
         #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
         pub struct #manager_struct_name {
             #(#manager_field_defs),*
@@ -1305,7 +1293,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
         impl #manager_name {
             pub async fn create(&self, create_data: #create_name) -> Result<#struct_name, juli_orm_core::JuliError> {
                 let db = juli_orm_core::get_db().await?;
-                
+
                 let temp_data = #struct_name {
                     id: surrealdb::sql::Thing::from((#table_name, juli_orm_core::new_id().await.as_str())),
                     #(#create_field_inits),*
@@ -1317,7 +1305,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             {
                 Ok(mut result) => {
                     let id = juli_orm_core::extract_id_from_query_result(format!("{:?}", result)).await?;
-                    
+
                     self.find_by_id(id).await?.ok_or(juli_orm_core::JuliError::CreateFailed)
                 }
                 Err(e) => {
@@ -1325,12 +1313,12 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                     self.find_by_id(temp_data.id.id.to_raw()).await?.ok_or(juli_orm_core::JuliError::CreateFailed)
                 }
             }
-                
+
             }
 
             pub async fn create_with_id(&self, create_with_id_data: #create_with_id_name) -> Result<#struct_name, juli_orm_core::JuliError> {
                 let db = juli_orm_core::get_db().await?;
-                
+
                 let temp_data = #struct_name {
                     id: create_with_id_data.id,
                     #(#create_with_id_field_inits),*
@@ -1341,9 +1329,9 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                 .await
             {
                 Ok(mut result) => {
-                    
+
                     let id = juli_orm_core::extract_id_from_query_result(format!("{:?}", result)).await?;
-                    
+
                     self.find_by_id(id).await?.ok_or(juli_orm_core::JuliError::CreateFailed)
                 }
                 Err(e) => {
@@ -1354,7 +1342,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             }
 
 
-            
+
             pub async fn merge_force<T>(&self, id: String, data: T) -> Result<#struct_name, juli_orm_core::JuliError>
             where
                 T: serde::Serialize + 'static,
@@ -1375,14 +1363,14 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
                 }
             }
 
-            
+
             pub async fn merge<T>(&self, id: String, data: T) -> Result<#struct_name, juli_orm_core::JuliError>
             where
                 T: serde::Serialize + 'static,
             {
                 let db = juli_orm_core::get_db().await?;
 
-                
+
                 let converted_data = juli_orm_core::serialize_with_things(&data);
 
                 match db.query(format!("UPDATE {}:{} MERGE $data RETURN id", #table_name, id))
@@ -1405,8 +1393,8 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
 
             pub async fn update(&self, id: surrealdb::sql::Thing, data: #struct_name) -> Result<#struct_name, juli_orm_core::JuliError> {
                 let db = juli_orm_core::get_db().await?;
-                
-                
+
+
 
                 match db.query(format!("UPDATE {}:{} MERGE $data", #table_name, id.id.to_raw()))
                 .bind(("data", data))
@@ -1434,7 +1422,7 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
             pub async fn find_by_id(&self, id: String) -> Result<Option<#struct_name>, juli_orm_core::JuliError> {
                 let db = juli_orm_core::get_db().await?;
 
-                
+
                 let fetch_paths: Vec<&str> = vec![#(#fetch_path_literals),*];
 
                 if fetch_paths.is_empty() {
@@ -1452,11 +1440,11 @@ pub fn juli_model(args: TokenStream, input: TokenStream) -> TokenStream {
 
                     let query = format!("SELECT * FROM {} WHERE id = {}:{}{}", #table_name, #table_name, id, fetch_clause);
 
-                    
+
 
                     let result = db.query(&query).await?;
                     let res: Vec<#struct_name> = juli_orm_core::fix_query_result(result).await?;
-                    
+
                     Ok(res.into_iter().next())
                 }
             }
